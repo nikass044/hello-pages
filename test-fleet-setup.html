@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up the MSI laptop as a test machine</title>
+<style>
+  @font-face { font-family: "Anthropic Sans"; font-weight: 400; font-display: swap; src: url("https://assets.claude.ai/Fonts/AnthropicSans-Text-Regular-Static.otf") format("opentype"); }
+  @font-face { font-family: "Anthropic Sans"; font-weight: 500; font-display: swap; src: url("https://assets.claude.ai/Fonts/AnthropicSans-Text-Medium-Static.otf") format("opentype"); }
+  @font-face { font-family: "Anthropic Sans"; font-weight: 600; font-display: swap; src: url("https://assets.claude.ai/Fonts/AnthropicSans-Text-Semibold-Static.otf") format("opentype"); }
+  @font-face { font-family: "Anthropic Sans"; font-weight: 700; font-display: swap; src: url("https://assets.claude.ai/Fonts/AnthropicSans-Text-Bold-Static.otf") format("opentype"); }
+  :root {
+    --bg: #fdfdf7;
+    --text: #141413;
+    --muted: #5e5d59;
+    --faint: #87867f;
+    --border: rgba(20, 20, 19, 0.1);
+    --surface: #f5f4ed;
+    --accent: #d97757;
+    --accent-text: #b85a3b;
+    --warn-bg: #fbf3e4;
+    --warn-border: #e6c98f;
+    --note-bg: #eef3f9;
+    --note-border: #b9cde6;
+    --sans: "Anthropic Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    --mono: "Paper Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #09090b;
+      --text: #faf9f5;
+      --muted: #b0aea5;
+      --faint: #87867f;
+      --border: rgba(250, 249, 245, 0.12);
+      --surface: #1a1a18;
+      --accent: #d97757;
+      --accent-text: #e59a7f;
+      --warn-bg: #2a2212;
+      --warn-border: #6b5424;
+      --note-bg: #131c28;
+      --note-border: #2c4566;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  header.top {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding: 0.9rem 2rem;
+    font-weight: 600;
+    display: flex; gap: 0.75rem; align-items: center;
+  }
+  header.top .mark { width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--accent); }
+  header.top .sub { color: var(--muted); font-weight: 400; }
+  .layout {
+    max-width: 1120px; margin: 0 auto; padding: 0 2rem;
+    display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: 4rem;
+  }
+  main { padding: 3rem 0 6rem; min-width: 0; }
+  aside { padding-top: 3rem; }
+  aside nav { position: sticky; top: 5rem; font-size: 0.875rem; }
+  aside .label { font-weight: 600; margin-bottom: 0.6rem; }
+  aside a {
+    display: block; padding: 0.3rem 0; color: var(--muted);
+    text-decoration: none; border: 0; font-weight: 400;
+  }
+  aside a:hover { color: var(--text); }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: minmax(0, 1fr); padding: 0 1.25rem; }
+    aside { display: none; }
+  }
+
+  .eyebrow { color: var(--accent-text); font-weight: 600; font-size: 0.875rem; margin: 0 0 0.5rem; }
+  h1 { font-size: 2rem; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
+  .lead { font-size: 1.125rem; color: var(--muted); margin: 0.75rem 0 2rem; }
+  h2 {
+    font-size: 1.5rem; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em;
+    margin: 3.5rem 0 0.25rem;
+  }
+  h3 { font-size: 1.125rem; font-weight: 600; margin: 2rem 0 0.5rem; }
+  p { margin: 1rem 0; }
+  a {
+    color: var(--text); font-weight: 500; text-decoration: none;
+    border-bottom: 1px solid var(--accent);
+  }
+  a:hover { border-bottom-width: 2px; }
+  strong { font-weight: 600; }
+  ul { padding-left: 1.4rem; }
+  li { margin: 0.4rem 0; }
+  li::marker { color: var(--faint); }
+
+  .meta { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.25rem 0 1.25rem; }
+  .badge {
+    font-size: 0.75rem; font-weight: 500; padding: 0.1rem 0.6rem;
+    border-radius: 999px; border: 1px solid var(--border); color: var(--muted);
+    background: var(--surface);
+  }
+
+  code {
+    font-family: var(--mono); font-size: 0.875em;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 0.375rem; padding: 0.1em 0.35em;
+    overflow-wrap: anywhere;
+  }
+  .code {
+    position: relative; margin: 1rem 0;
+    border: 1px solid var(--border); border-radius: 0.875rem;
+    background: var(--surface); overflow: hidden;
+  }
+  .code .bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 0.4rem 0.6rem 0.4rem 1rem;
+    font-size: 0.75rem; color: var(--muted); border-bottom: 1px solid var(--border);
+  }
+  .code button {
+    font: inherit; color: var(--muted); background: transparent;
+    border: 1px solid var(--border); border-radius: 0.375rem;
+    padding: 0.1rem 0.55rem; cursor: pointer;
+  }
+  .code button:hover { color: var(--text); }
+  .code pre {
+    margin: 0; padding: 0.9rem 1rem; overflow-x: auto;
+    font-family: var(--mono); font-size: 0.8125rem; line-height: 1.65;
+  }
+  .code pre code { background: none; border: 0; padding: 0; font-size: inherit; overflow-wrap: normal; }
+
+  .callout {
+    display: flex; gap: 0.75rem; margin: 1.25rem 0; padding: 0.9rem 1.1rem;
+    border-radius: 0.875rem; border: 1px solid var(--note-border); background: var(--note-bg);
+    font-size: 0.9375rem;
+  }
+  .callout.warn { border-color: var(--warn-border); background: var(--warn-bg); }
+  .callout .icon { font-weight: 700; flex: none; width: 1.25rem; text-align: center; }
+  .callout > div > :first-child { margin-top: 0; }
+  .callout > div > :last-child { margin-bottom: 0; }
+  .callout > div { min-width: 0; flex: 1; }
+
+  table { width: 100%; border-collapse: collapse; margin: 1.25rem 0; font-size: 0.9375rem; }
+  th { text-align: left; font-weight: 600; padding: 0.6rem 0.75rem 0.6rem 0; border-bottom: 1px solid var(--text); }
+  td { padding: 0.6rem 0.75rem 0.6rem 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .table-wrap { overflow-x: auto; }
+
+  ol.steps { list-style: none; counter-reset: step; padding: 0; margin: 1.5rem 0; }
+  ol.steps > li {
+    counter-increment: step; position: relative;
+    padding: 0 0 1.5rem 2.75rem; margin: 0;
+  }
+  ol.steps > li::before {
+    content: counter(step);
+    position: absolute; left: 0; top: 0.1rem;
+    width: 1.6rem; height: 1.6rem; border-radius: 50%;
+    background: var(--surface); border: 1px solid var(--border);
+    font-size: 0.75rem; font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+  }
+  ol.steps > li::after {
+    content: ""; position: absolute; left: 0.8rem; top: 2rem; bottom: 0.2rem;
+    width: 1px; background: var(--border);
+  }
+  ol.steps > li:last-child { padding-bottom: 0; }
+  ol.steps > li:last-child::after { display: none; }
+  ol.steps > li > :first-child { margin-top: 0; }
+  ol.steps > li > :last-child { margin-bottom: 0; }
+  ol.plain { padding-left: 1.4rem; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <span class="mark"></span>
+  <span>Drone Harmony</span>
+  <span class="sub">Test fleet</span>
+</header>
+
+<div class="layout">
+<main>
+
+<p class="eyebrow">Test fleet</p>
+<h1>Set up the MSI laptop as a test machine</h1>
+<p class="lead">Turn the MSI GE76 Raider into <code>testbox-1</code>, a headless Ubuntu Server
+machine that builds the Android app and runs its tests on emulators.</p>
+
+<p>Two people take part. The <strong>on-site person</strong> sits at the laptop. The
+<strong>admin</strong> works remotely and owns the Tailscale account.</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Stage</th><th>Who</th><th>Time</th></tr></thead>
+  <tbody>
+    <tr><td><a href="#stage-0">0. Before you start</a></td><td>Admin</td><td>5 min</td></tr>
+    <tr><td><a href="#stage-1">1. Prepare Windows before the wipe</a></td><td>On-site</td><td>15 min</td></tr>
+    <tr><td><a href="#stage-2">2. Make the USB installer</a></td><td>On-site</td><td>20 to 40 min, mostly download</td></tr>
+    <tr><td><a href="#stage-3">3. Change BIOS settings</a></td><td>On-site</td><td>10 min</td></tr>
+    <tr><td><a href="#stage-4">4. Install Ubuntu Server</a></td><td>On-site</td><td>20 to 30 min</td></tr>
+    <tr><td><a href="#stage-5">5. Join the tailnet</a></td><td>On-site and admin</td><td>20 min</td></tr>
+    <tr><td><a href="#stage-6">6. Provision over SSH</a></td><td>Admin</td><td>45 to 60 min</td></tr>
+    <tr><td><a href="#stage-7">7. Verify</a></td><td>Admin</td><td>1 to 2 hours, mostly waiting</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>The on-site work takes about 1.5 to 2 hours. Start the download in stage 2 step 1 first. It
+runs while you do stage 1.</p>
+
+<p>You need:</p>
+<ul>
+  <li>a USB stick of 4 GB or more, which stage 2 erases</li>
+  <li>an Ethernet cable to the router</li>
+  <li>the laptop's charger, plugged in for the whole session</li>
+  <li>a phone to photograph the screen in stage 5</li>
+</ul>
+
+<h2 id="stage-0">Stage 0. Before you start</h2>
+<div class="meta"><span class="badge">Admin</span><span class="badge">5 min</span></div>
+
+<ol class="steps">
+  <li>
+    <p>Open <strong>Access controls</strong> in the Tailscale admin console and check that the
+    policy still holds the default SSH rule. It lets each user connect to the machines that they
+    own.</p>
+    <div class="code"><div class="bar"><span>json</span><button>Copy</button></div><pre><code>"ssh": [
+  {
+    "action": "check",
+    "src": ["autogroup:member"],
+    "dst": ["autogroup:self"],
+    "users": ["autogroup:nonroot", "root"]
+  }
+]</code></pre></div>
+    <p>If the rule is there, you need to add nothing. If someone removed it, put it back.</p>
+  </li>
+  <li>
+    <p>Agree on a passphrase for the <code>dhadmin</code> account with the on-site person, over a
+    private channel. They type it in stage 4.</p>
+  </li>
+</ol>
+
+<h2 id="stage-1">Stage 1. Prepare Windows before the wipe</h2>
+<div class="meta"><span class="badge">On-site</span><span class="badge">15 min</span></div>
+
+<div class="callout warn"><span class="icon">!</span><div>
+  <p>The install in stage 4 erases Windows and every file on the disk. Do these steps first.</p>
+</div></div>
+
+<ol class="steps">
+  <li>
+    <p><strong>Copy off anything you want to keep.</strong> Nothing on the laptop survives. The
+    laptop shipped with Windows, so its license lives in the firmware, and Microsoft's installer
+    can restore Windows later without a key.</p>
+  </li>
+  <li>
+    <p><strong>Set the battery charge limit.</strong> The laptop will stay plugged in all the
+    time, and a battery held at 100% wears out and can swell.</p>
+    <ol class="plain">
+      <li>Open <strong>MSI Center</strong>. Install it from the Microsoft Store if it is
+      missing.</li>
+      <li>Find <strong>Battery Master</strong>. Its place in the menu depends on the MSI Center
+      version. Look under <strong>Features</strong> first.</li>
+      <li>Choose <strong>Best for Battery</strong>, which stops charging at 60%.</li>
+    </ol>
+    <p>If the names differ, pick the option that names a 60% limit. If you cannot find one, tell
+    the admin before you go on.</p>
+  </li>
+  <li>
+    <p><strong>Check that virtualization is on.</strong> Open Task Manager with
+    <code>Ctrl+Shift+Esc</code>, go to <strong>Performance</strong>, then <strong>CPU</strong>.
+    The line <strong>Virtualization</strong> must say <strong>Enabled</strong>. If it says
+    Disabled, tell the admin before you go on.</p>
+  </li>
+  <li>
+    <p><strong>Note the disks.</strong> Right-click the Start button and open
+    <strong>Disk Management</strong>. Write down how many disks there are and the size of each.
+    You will pick one in stage 4.</p>
+  </li>
+</ol>
+
+<h2 id="stage-2">Stage 2. Make the USB installer</h2>
+<div class="meta"><span class="badge">On-site</span><span class="badge">20 to 40 min</span></div>
+
+<p>Windows has no built-in tool that writes a disk image to a USB stick, so this stage uses
+balenaEtcher. On a Mac, use the built-in commands in the note below.</p>
+
+<ol class="steps">
+  <li>
+    <p>Open <a href="https://ubuntu.com/download/server">ubuntu.com/download/server</a> and
+    download <strong>Ubuntu 26.04.1 LTS</strong>. The file is
+    <code>ubuntu-26.04.1-live-server-amd64.iso</code>, about 3 GB.</p>
+  </li>
+  <li>
+    <p>Check the download. Press <code>Win+X</code>, choose <strong>Terminal</strong>, and
+    run:</p>
+    <div class="code"><div class="bar"><span>powershell</span><button>Copy</button></div><pre><code>cd $HOME\Downloads
+Get-FileHash .\ubuntu-26.04.1-live-server-amd64.iso -Algorithm SHA256</code></pre></div>
+    <p>Open <a href="https://releases.ubuntu.com/26.04.1/SHA256SUMS">the SHA256SUMS file</a> and
+    find the line for that file. Compare the first 8 and the last 8 characters with your result.
+    Letter case does not matter. If they differ, download the file again.</p>
+  </li>
+  <li>
+    <p>Download balenaEtcher from <a href="https://etcher.balena.io">etcher.balena.io</a> and
+    start it.</p>
+  </li>
+  <li>
+    <p>Plug in the USB stick. In balenaEtcher choose <strong>Flash from file</strong> and pick
+    the ISO, choose <strong>Select target</strong> and pick the USB stick, then press
+    <strong>Flash!</strong>. This erases the stick.</p>
+  </li>
+  <li>
+    <p>Leave the stick plugged in when it finishes.</p>
+  </li>
+</ol>
+
+<div class="callout"><span class="icon">i</span><div>
+  <p><strong>Making the stick on a Mac.</strong> No extra tool is needed. Run these in Terminal
+  and replace <code>disk4</code> with the stick's name from the first command. The last command
+  erases that disk, so check the name twice. It prints nothing for a few minutes while it
+  writes.</p>
+  <div class="code"><div class="bar"><span>bash</span><button>Copy</button></div><pre><code>diskutil list external
+shasum -a 256 ~/Downloads/ubuntu-26.04.1-live-server-amd64.iso
+diskutil unmountDisk /dev/disk4
+sudo dd if=$HOME/Downloads/ubuntu-26.04.1-live-server-amd64.iso of=/dev/rdisk4 bs=4m</code></pre></div>
+</div></div>
+
+<h2 id="stage-3">Stage 3. Change BIOS settings</h2>
+<div class="meta"><span class="badge">On-site</span><span class="badge">10 min</span></div>
+
+<p>BIOS menus vary between firmware versions. If you cannot find a setting, skip it and tell the
+admin.</p>
+
+<ol class="steps">
+  <li><p>Plug the Ethernet cable into the laptop and the router.</p></li>
+  <li><p>Restart the laptop and tap <code>Del</code> until the BIOS opens.</p></li>
+  <li><p>Under <strong>Security</strong>, open <strong>Secure Boot</strong> and set it to
+  <strong>Disabled</strong>. This lets the admin install extra drivers remotely later.</p></li>
+  <li><p>Under <strong>Boot</strong>, set <strong>Fast Boot</strong> to <strong>Disabled</strong>
+  if the option exists.</p></li>
+  <li><p>Press <code>F10</code> to save and restart.</p></li>
+  <li><p>Tap <code>F11</code> during the restart to open the boot menu. If nothing opens, try
+  <code>Fn+F11</code>. Pick the entry that names the USB stick.</p></li>
+</ol>
+
+<h2 id="stage-4">Stage 4. Install Ubuntu Server</h2>
+<div class="meta"><span class="badge">On-site</span><span class="badge">20 to 30 min</span></div>
+
+<p>Pick <strong>Try or Install Ubuntu Server</strong> in the first menu. The installer uses the
+keyboard only. The arrow keys and <code>Tab</code> move, <code>Space</code> ticks a box, and
+<code>Enter</code> confirms. Screen titles may differ a little from the ones below.</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Screen</th><th>What to choose</th></tr></thead>
+  <tbody>
+    <tr><td>Language</td><td>English</td></tr>
+    <tr><td>Installer update</td><td>Either choice works</td></tr>
+    <tr><td>Keyboard</td><td>Your layout</td></tr>
+    <tr><td>Type of installation</td><td><strong>Ubuntu Server</strong>, not the minimized one. Leave any third-party drivers box unticked</td></tr>
+    <tr><td>Network</td><td>The Ethernet line must show an IP address</td></tr>
+    <tr><td>Proxy</td><td>Leave empty</td></tr>
+    <tr><td>Mirror</td><td>Wait for the test to pass, then <strong>Done</strong></td></tr>
+    <tr><td>Storage</td><td>See below</td></tr>
+    <tr><td>Profile</td><td>See below</td></tr>
+    <tr><td>Ubuntu Pro</td><td><strong>Skip for now</strong></td></tr>
+    <tr><td>SSH</td><td>Tick <strong>Install OpenSSH server</strong>. Do not import a key</td></tr>
+    <tr><td>Featured snaps</td><td>Select none</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>Storage</h3>
+<ol class="steps">
+  <li><p>Choose <strong>Use an entire disk</strong> and pick the disk that holds Windows, by its
+  size from stage 1. If the laptop has a second disk, leave it alone.</p></li>
+  <li><p>Untick <strong>Set up this disk as an LVM group</strong>. With LVM on, the installer
+  gives the system only part of the disk, and the Android emulators need all of it.</p></li>
+  <li><p>If an encryption option appears, leave it off. An encrypted disk asks for a passphrase
+  at the keyboard on every restart, which nobody will be there to type.</p></li>
+  <li><p>Choose <strong>Done</strong>. The next screen shows a summary. Choose
+  <strong>Done</strong> again, then confirm with <strong>Continue</strong> when the installer
+  warns that it will erase the disk.</p></li>
+</ol>
+
+<div class="callout warn"><span class="icon">!</span><div>
+  <p>If the installer lists no internal disk, stop and tell the admin. The likely cause is the
+  Intel VMD setting in the BIOS.</p>
+</div></div>
+
+<h3>Profile</h3>
+<ul>
+  <li>Your name: <code>DH Admin</code></li>
+  <li>Server name: <code>testbox-1</code></li>
+  <li>Username: <code>dhadmin</code></li>
+  <li>Password: the passphrase from stage 0. You type it twice</li>
+</ul>
+
+<p>When the installer shows <strong>Reboot Now</strong>, select it. Pull out the USB stick when
+the screen asks, then press <code>Enter</code>.</p>
+
+<h2 id="stage-5">Stage 5. Join the tailnet</h2>
+<div class="meta"><span class="badge">On-site and admin</span><span class="badge">20 min</span></div>
+
+<p>Do this stage with the admin on a call or in chat.</p>
+
+<div class="callout warn"><span class="icon">!</span><div>
+  <p>Keep the lid open until the admin says that it can close. Closing it earlier puts the
+  laptop to sleep and takes it offline.</p>
+</div></div>
+
+<ol class="steps">
+  <li><p>Log in at the laptop's screen as <code>dhadmin</code>.</p></li>
+  <li>
+    <p>Check the network. You should see three replies.</p>
+    <div class="code"><div class="bar"><span>bash</span><button>Copy</button></div><pre><code>ping -c 3 ubuntu.com</code></pre></div>
+  </li>
+  <li>
+    <p>Install Tailscale:</p>
+    <div class="code"><div class="bar"><span>bash</span><button>Copy</button></div><pre><code>curl -fsSL https://tailscale.com/install.sh | sh</code></pre></div>
+  </li>
+  <li>
+    <p>Start it:</p>
+    <div class="code"><div class="bar"><span>bash</span><button>Copy</button></div><pre><code>sudo tailscale up --ssh</code></pre></div>
+    <p>The command prints a link that starts with <code>https://login.tailscale.com/</code>.
+    Photograph the screen and send the photo to the admin. Leave the command running.</p>
+  </li>
+  <li><p><strong>Admin:</strong> open the link while signed in to Tailscale and connect the
+  machine. It joins the tailnet as one of your own devices, and the command on the laptop
+  finishes.</p></li>
+  <li><p><strong>Admin:</strong> in the admin console, open <strong>Machines</strong>, find
+  <code>testbox-1</code>, and choose <strong>Disable key expiry</strong> from its menu. Without
+  this, the laptop drops off the tailnet when its key expires.</p></li>
+  <li><p><strong>Admin:</strong> from your own machine, run <code>ssh dhadmin@testbox-1</code>.
+  Tailscale may print a link and ask you to confirm in the browser. A shell prompt means it
+  works.</p></li>
+  <li>
+    <p><strong>Admin:</strong> keep the laptop awake with the lid closed:</p>
+    <div class="code"><div class="bar"><span>bash</span><button>Copy</button></div><pre><code>sudo mkdir -p /etc/systemd/logind.conf.d
+printf '[Login]\nHandleLidSwitch=ignore\nHandleLidSwitchExternalPower=ignore\nHandleLidSwitchDocked=ignore\n' \
+  | sudo tee /etc/systemd/logind.conf.d/lid.conf
+sudo systemctl restart systemd-logind</code></pre></div>
+  </li>
+  <li><p><strong>Admin:</strong> test that the laptop comes back by itself. Run
+  <code>sudo reboot</code>, wait two minutes, and connect again. Then tell the on-site person
+  that the lid can close.</p></li>
+</ol>
+
+<p>The on-site work is now done. Leave the laptop plugged in, on a hard surface with free air
+around it, with the Ethernet cable connected. The battery carries it through short power cuts.
+After a long one, someone has to press the power button.</p>
+
+<h2 id="stage-6">Stage 6. Provision over SSH</h2>
+<div class="meta"><span class="badge">Admin</span><span class="badge">45 to 60 min</span></div>
+
+<p>Run these steps over SSH as <code>dhadmin</code>, unless a step names another user or
+machine.</p>
+
+<ol class="steps">
+  <li>
+    <p><strong>Update the system.</strong> Wait two minutes after the reboot, then log in
+    again.</p>
+    <div class="code"><div class="bar"><span>bash</span><button>Copy</button></div><pre><code>sudo apt update &amp;&amp; sudo apt full-upgrade -y
+sudo reboot</code></pre></div>
+  </li>
+  <li>
+    <p><strong>Check the battery limit.</strong></p>
+    <div class="code"><div class="bar"><span>bash</span><button>Copy</button></div><pre><code>grep . /sys/class/power_supply/BAT*/{status,capacity,charge_control_end_threshold}</code></pre></div>
+    <p><code>charge_control_end_threshold</code> should print <code>60</code>. If that file is
+    missing, read the other two. <code>Not charging</code> at a capacity above 60, or a capacity
+    that settles near 60, means the limit from stage 1 holds. <code>Full</code> at 100 means it
+    does not. In that case run <code>sudo modprobe msi-ec</code> and check again. If the file is
+    still missing, install the driver from
+    <a href="https://github.com/BeardOverflow/msi-ec">BeardOverflow/msi-ec</a>, which lists the
+    GE76 Raider 11UH.</p>
+  </li>
+  <li>
+    <p><strong>Create the <code>runner</code> user and give it KVM access.</strong> The last
+    command must print <code>KVM ok</code>.</p>
+    <div class="code"><div class="bar"><span>bash</span><button>Copy</button></div><pre><code>sudo adduser --disabled-password --gecos "" runner
+sudo usermod -aG kvm runner
+sudo -iu runner test -w /dev/kvm &amp;&amp; echo "KVM ok"</code></pre></div>
+  </li>
+  <li>
+    <p><strong>Install the build tools.</strong> The project needs JDK 21. The other libraries
+    are the ones that the emulator loads.</p>
+    <div class="code"><div class="bar"><span>bash</span><button>Copy</button></div><pre><code>sudo apt install -y openjdk-21-jdk-headless git unzip \
+  libpulse0 libgl1 libnss3 libxcomposite1 libxcursor1 libxi6 libxtst6</code></pre></div>
+  </li>
+  <li>
+    <p><strong>Install the Android SDK as <code>runner</code>.</strong> Switch with
+    <code>sudo -iu runner</code>. Copy the link of the Linux zip from the
+    <a href="https://developer.android.com/studio#command-line-tools-only">command-line tools
+    download page</a>, then run:</p>
+    <div class="code"><div class="bar"><span>bash</span><button>Copy</button></div><pre><code>mkdir -p ~/android-sdk/cmdline-tools &amp;&amp; cd ~/android-sdk/cmdline-tools
+curl -fLo tools.zip "&lt;link of the Linux zip&gt;"
+unzip -q tools.zip &amp;&amp; mv cmdline-tools latest &amp;&amp; rm tools.zip</code></pre></div>
+    <p>Add these lines to <code>~/.profile</code>, then log out and switch to
+    <code>runner</code> again:</p>
+    <div class="code"><div class="bar"><span>bash</span><button>Copy</button></div><pre><code>export ANDROID_HOME="$HOME/android-sdk"
+export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"</code></pre></div>
+    <p>Then install the packages. Gradle downloads the platform and the build tools by itself
+    once the licenses are accepted.</p>
+    <div class="code"><div class="bar"><span>bash</span><button>Copy</button></div><pre><code>yes | sdkmanager --licenses
+sdkmanager "platform-tools" "emulator" "system-images;android-34;google_apis;x86_64"
+emulator -version</code></pre></div>
+    <p>If <code>emulator -version</code> reports a missing shared library, install the package
+    that provides it.</p>
+  </li>
+  <li>
+    <p><strong>Put the code on the machine.</strong> Developers push straight to a bare
+    repository on the laptop, so the laptop needs no Bitbucket credentials.</p>
+    <p>On <code>testbox-1</code>, as <code>runner</code>:</p>
+    <div class="code"><div class="bar"><span>bash</span><button>Copy</button></div><pre><code>git init --bare --initial-branch=master ~/dh_android.git</code></pre></div>
+    <p>On your own machine, in the Android project:</p>
+    <div class="code"><div class="bar"><span>bash</span><button>Copy</button></div><pre><code>git push runner@testbox-1:dh_android.git master
+scp local.properties runner@testbox-1:local.properties</code></pre></div>
+    <p>On <code>testbox-1</code>, as <code>runner</code>:</p>
+    <div class="code"><div class="bar"><span>bash</span><button>Copy</button></div><pre><code>git clone ~/dh_android.git ~/dh_android
+mv ~/local.properties ~/dh_android/
+sed -i 's|^sdk.dir=.*|sdk.dir=/home/runner/android-sdk|' ~/dh_android/local.properties</code></pre></div>
+    <p><code>local.properties</code> holds the build secrets. Copy any other untracked file that
+    the build reads in the same way. The clone needs <code>git pull</code> after each later
+    push.</p>
+  </li>
+</ol>
+
+<h2 id="stage-7">Stage 7. Verify</h2>
+<div class="meta"><span class="badge">Admin</span><span class="badge">1 to 2 hours</span></div>
+
+<p>The app ships ARM native libraries only, and this laptop runs x86_64 emulators. This stage
+shows whether the emulator's ARM translation can run the app. The result decides whether the
+laptop hosts emulators or only builds.</p>
+
+<p>Run everything as <code>runner</code>.</p>
+
+<ol class="steps">
+  <li>
+    <p>Start an emulator and wait for Android to boot:</p>
+    <div class="code"><div class="bar"><span>bash</span><button>Copy</button></div><pre><code>echo no | avdmanager create avd -n arm-check \
+  -k "system-images;android-34;google_apis;x86_64" -d pixel_6
+nohup emulator -avd arm-check -no-window -no-audio -no-boot-anim \
+  -gpu swiftshader_indirect &gt; ~/emulator.log 2&gt;&amp;1 &amp;
+adb wait-for-device
+until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 5; done
+adb shell getprop ro.product.cpu.abilist</code></pre></div>
+    <p>The output of the last command must include <code>arm64-v8a</code>. If it does not, the
+    image cannot run the app at all.</p>
+  </li>
+  <li>
+    <p>Build and install the DJI flavor, which carries the most native code. The first build
+    downloads every dependency and takes the longest.</p>
+    <div class="code"><div class="bar"><span>bash</span><button>Copy</button></div><pre><code>cd ~/dh_android &amp;&amp; ./gradlew installDjiV5Debug</code></pre></div>
+    <p>An <code>INSTALL_FAILED_NO_MATCHING_ABIS</code> error means the image has no ARM
+    translation.</p>
+  </li>
+  <li>
+    <p>Start the app and watch for a crash:</p>
+    <div class="code"><div class="bar"><span>bash</span><button>Copy</button></div><pre><code>adb shell monkey -p com.droneharmony.planner 1
+adb logcat '*:E'</code></pre></div>
+    <p>An <code>UnsatisfiedLinkError</code> or a native crash in a vendor library means
+    translation failed.</p>
+  </li>
+  <li><p>Run the instrumented tests. <code>./gradlew tasks --all | grep connected</code> lists
+  the tasks.</p></li>
+  <li><p>Stop the emulator with <code>adb emu kill</code>.</p></li>
+</ol>
+
+<h3>Outcomes</h3>
+<ul>
+  <li>The app starts and the tests pass. The laptop hosts emulators and builds.</li>
+  <li>The app crashes in native code. The laptop builds only, and an Apple Silicon Mac Mini runs
+  the emulators.</li>
+</ul>
+
+<h2 id="later">Not covered yet</h2>
+<ul>
+  <li>access for teammates, which needs a tag for the test machines and an SSH rule for the
+  <code>runner</code> user</li>
+  <li>the wrapper script with the build lock and the emulator slots, which also sets the SDK
+  paths for commands sent over SSH without a login shell</li>
+  <li>the Nvidia driver, needed only if map screens render too slowly in software</li>
+  <li>fan and temperature checks under a long build with the lid closed</li>
+  <li>the laptop's second disk, if it has one</li>
+  <li>the Mac Mini</li>
+</ul>
+
+</main>
+
+<aside>
+  <nav>
+    <div class="label">On this page</div>
+    <a href="#stage-0">0. Before you start</a>
+    <a href="#stage-1">1. Prepare Windows</a>
+    <a href="#stage-2">2. Make the USB installer</a>
+    <a href="#stage-3">3. Change BIOS settings</a>
+    <a href="#stage-4">4. Install Ubuntu Server</a>
+    <a href="#stage-5">5. Join the tailnet</a>
+    <a href="#stage-6">6. Provision over SSH</a>
+    <a href="#stage-7">7. Verify</a>
+    <a href="#later">Not covered yet</a>
+  </nav>
+</aside>
+</div>
+
+<script>
+  document.querySelectorAll('.code button').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var text = button.closest('.code').querySelector('pre').innerText;
+      navigator.clipboard.writeText(text).then(function () {
+        button.textContent = 'Copied';
+        setTimeout(function () { button.textContent = 'Copy'; }, 1500);
+      });
+    });
+  });
+</script>
+</body>
+</html>
